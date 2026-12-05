@@ -147,9 +147,14 @@ Gotchas hit (all handled in the script):
   U-Boot at 8 KiB + one ext4 partition (Alpine minirootfs + `rootfs/` overlay + `/boot`). Built OK, NOT yet booted.
   Overlay: `etc/inittab`, `etc/rc.pad`, `usr/libexec/hid-gadget` (configfs gadget `pad`: HID + ACM, VID 1d6b/PID 0104,
   5-byte report: 16 buttons, hat, X, Y). `src/hidbridge.c` (static ARM binary, evdev "PocketGo S30 Gamepad" ->
-  `/dev/hidg0`). Shells on ttyS0 and on USB ACM (ttyGS0). Button bits: B,A,X,Y,L1,R1,L2,R2,Select,Start,ThumbL = 0..10.
-- [ ] NEXT: write `out/s30pad.img` to a SPARE SD card, boot the S30, check on the PC: `joy.cpl` shows the gamepad
-  (and a COM port with a shell). Vol+/- are on a separate evdev device and are not bridged yet.
+  `/dev/hidg0`). Shells on ttyS0 and on USB ACM (ttyGS0). Button bits: B,A,X,Y,L1,R1,L2,R2,Select,Start,ThumbL = 0..10,
+  Vol+ = 11, Vol- = 12 (second evdev device, found by KEY_VOLUMEUP).
+- [x] Booted on hardware (Dec 2026): kernel boots, Windows shows HID gamepad + COM7 (ACM shell, 115200). dmesg shows
+  i2c NACKs from 0x60 every ~5.4 s (also in upstream NOTES, harmless); hidden from the LCD via `printk` level 1 in `rc.pad`.
+  Stick click (PG5 `thumbl`) does not change at all in `/sys/kernel/debug/gpio` when pressed (verified); MENU not found.
+  Workflow without re-flashing: the ACM shell on COM7 (PowerShell `IO.Ports.SerialPort`); uploading a binary as base64
+  needs pauses (60 ms per 10 lines) or characters are dropped; check md5sum.
+- [ ] NEXT: test d-pad, face/shoulder buttons, vol keys and stick axes in `joy.cpl`; find stick click / MENU if possible.
 - Token hygiene: never fetch whole upstream files; use head/grep/sed ranges and `head_lines`/`tail_lines`.
 
 ### 1. Recon on the stock firmware (no flashing)
