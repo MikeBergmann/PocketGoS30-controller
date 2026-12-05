@@ -69,7 +69,7 @@ Windows:
 - [ ] A spare SD card (stock firmware also uses the card slot; keep the original card untouched)
 
 WSL (Ubuntu 24.04):
-- [ ] `sudo apt update && sudo apt install -y build-essential git wget unzip rsync bc cpio file patch perl python3 python3-dev python3-setuptools swig flex bison libssl-dev libncurses-dev libelf-dev libgnutls28-dev device-tree-compiler u-boot-tools gcc-arm-linux-gnueabihf`
+- [x] `sudo apt update && sudo apt install -y build-essential git wget unzip rsync bc cpio file patch perl python3 python3-dev python3-setuptools swig flex bison libssl-dev libncurses-dev libelf-dev libgnutls28-dev device-tree-compiler u-boot-tools gcc-arm-linux-gnueabihf` (done, plus `libusb-1.0-0-dev pkg-config` for sunxi-tools; can be run as `wsl -d Ubuntu-24.04 -u root`, no password needed)
 - [ ] Optional, only for FEL boot: `sunxi-tools` plus `usbipd-win` on Windows to pass USB into WSL. SD boot is simpler, skip unless needed.
 
 ## Clone (in WSL)
@@ -83,6 +83,15 @@ git clone -b pocketgo-s30 https://github.com/PocketGo-S30-CFW/u-boot.git
 ```
 
 The Linux clone is a full kernel tree (large). Prefer `--depth 1` if you only need the branch tip.
+
+Done: Buildroot cloned shallow (`--depth 1`) into `/home/mikeb/pocketgo/buildroot` (WSL). Linux and U-Boot are NOT cloned,
+Buildroot fetches them. Clone Linux only when editing the DTS (then build with `LINUX_OVERRIDE_SRCDIR`).
+
+Board files in the clone: `board/pocketgo/pocketgo-s30/` (`linux.config`, `boot.cmd`, `genimage.cfg`, `post-build.sh`,
+`rootfs_overlay/etc/init.d/S50adb`, `patches/linux/0001-linux-reverse-dtc-changes.patch`).
+`S50adb` already builds a configfs gadget (VID 1d6b / PID 0104, adb via FunctionFS) and binds it to UDC
+`musb-hdrc.1.auto`; add the HID function to this same script. Untested. If it works, adb over USB gives a shell
+without UART.
 
 ## TODO
 
