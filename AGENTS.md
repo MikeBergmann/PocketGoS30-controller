@@ -1,0 +1,131 @@
+# PocketGo S30 as a USB game controller
+
+Goal: make the PocketGo S30 (Miyoo-350 board, Allwinner A33 / sun8i, 512 MiB RAM) enumerate as a USB HID
+gamepad on a PC, using a custom mainline Linux kernel booted from SD card. The stock firmware in SPI NOR
+stays untouched.
+
+## Known facts
+
+- Stock firmware: Linux 3.4.39 (Allwinner BSP, "zkswe / Flythings"), vendor source not published.
+  adb is enabled. The device shows on Windows as `USB\VID_1F3A&PID_1007`, serial `20080411`
+  (MI_00 = MTP, MI_01 = ADB).
+- Stock gadget is `android_usb` (mass storage, adb, mtp). No known HID function.
+- SPI NOR (zb25q64, 8 MiB): `uboot` 0x0, `env` 0x60000, `boot` 0x80000, `res` 0x7a0000, `boot_logo` 0x7c0000.
+- Stock log: `nbuttons=21`, `poll_interval=40`, `mcu_ts_*` (touch/MCU), failed i2c0 transfer to addr 0x60.
+- Buttons: 21 direct GPIOs read by `gpio-keys-polled` (PB2-PB7, PG0-PG5, PG8-PG13, PL8, PL9, PL11). 16 are mapped to
+  names (d-pad, A/B/X/Y, L/R/L2/R2, Select, Start, Vol+/-), all active-low. PB2-PB5 and PG5 never changed; MENU and
+  stick click not found (MENU may be the AXP223 power key). Full table in `docs/buttons.md`.
+- Analog stick: I2C MCU at i2c0 address 0x60 (`mcu_ts`, ABS_X/ABS_Y 0..255). Protocol UNKNOWN.
+- SD card detect: stock labels PB0/PB1 as `cd`. The project DTS uses PB4, which is a button.
+- The S30's SD card currently runs Team Ruka's CFW (RetroArch + EmulationStation, https://github.com/Ruka-CFW/s30-cfw)
+  on the stock kernel, mounted at `/mnt/extsd`. Do NOT overwrite that card; use a spare one.
+- SPI flash dumped to `dumps/mtd/` (git-ignored, copy it somewhere safe). The `uboot` and `boot` images look
+  encrypted (no strings), so no `script.bin`; the live GPIO table replaces it.
+- Stock USB: `android_usb` functions `mtp,adb`, idVendor 1f3a, idProduct 1007. No HID. No `/proc/config.gz`.
+- Only UART1 (`ttyS1`) is wired. Console needs the U-Boot/DTS changes already done in the project forks.
+  The stock console is off (`console=` empty, `loglevel=0`) but the stock kernel already muxes UART1 to
+  PG6 (TX) / PG7 (RX): `PG_CFG0 = 0x22000000`. Pads are unmarked; find PG6 with a scope using
+  `scripts\uart_probe.cmd` (sends a 0x55 square wave through the stock `/dev/ttyS1`), no custom kernel needed.
+- SD card boot takes priority over SPI, so booting a custom SD card is non-destructive.
+- Docs: https://pocketgo-s30-cfw.github.io/ (sitemap: `/sitemap.xml`; the kernel page says `cd u-boot`, it means `cd linux`).
+
+## Project forks (all last updated Nov/Dec 2021)
+
+| Repo | Branch | Notes |
+|---|---|---|
+| https://github.com/PocketGo-S30-CFW/buildroot | `pocketgo-s30` | `make pocketgo_s30_defconfig` -> `output/images/sdcard.img`. Includes `adbd`. Kernel config: `board/pocketgo/pocketgo-s30/linux.config`. |
+| https://github.com/PocketGo-S30-CFW/linux | `pocketgo-s30` | 5.16-rc. DTS: `arch/arm/boot/dts/sun8i-a33-pocketgo-s30.dts` |
+| https://github.com/PocketGo-S30-CFW/u-boot | `pocketgo-s30` | defconfig `PocketGo_s30_a33` |
+
+Already true in the project kernel: `USB_MUSB_SUNXI=y`, `USB_GADGET=y`, `USB_CONFIGFS=y`, `USB_CONFIGFS_F_FS=y`,
+DTS `&usb_otg { dr_mode = "peripheral"; }`.
+Missing: `USB_CONFIGFS_F_HID`, any GPIO/matrix keys, `INPUT_UINPUT`. DTS maps only 3 LRADC keys (Vol+, Vol-, Home).
+
+Known risks:
+- DTS is mostly copied from the Olimex A33; `mmc0` has `cd-gpios = PB4`, but PB4 is a BUTTON on the S30; real card detect is probably PB0 (try `broken-cd;` as a fallback)
+- Display is not working upstream (panel node `ilitek,ili9486`); rely on UART.
+- Buildroot base is 2019.11 / GCC 10.3 and may not build on Ubuntu 24.04. Fallback: Ubuntu 20.04 WSL distro or container.
+
+## Environment
+
+- Windows host, WSL2 `Ubuntu-24.04` (12 cores, 16 GB RAM, plenty of disk). Build ONLY on the WSL ext4 filesystem
+  (e.g. `~/pocketgo`), never under `/mnt/d`.
+- This repo holds notes, scripts, DTS/config patches and recon dumps. The big clones live in WSL, not here.
+- `adb` is already installed (Android SDK platform-tools 37.0.1) at `D:\Entwicklung\Android\SDK\platform-tools\adb.exe`,
+  not on PATH. Call it by full path. The S30 shows up as `20080411  device`.
+- Running `adb` from the agent terminal needs it to be unsandboxed.
+- Stock adbd quirks: no `exec-out`; no `find`, `grep`, `dmesg`, `which` on the device; MTD nodes are under
+  `/dev/mtd/mtdNro`; debugfs must be mounted first (`mount -t debugfs none /sys/kernel/debug`). Device scripts
+  must have LF line endings (CRLF breaks them). Use `kill -STOP/-CONT` on `emulationstation`, never `kill`.
+  The device rebooted twice during early capture attempts (cause not found).
+- `scripts/recon*.cmd` dump the stock firmware to `dumps/`; `scripts/guided_capture.py` maps buttons to GPIOs.
+
+## Install
+
+Windows:
+- [x] Android platform-tools (`adb`): already in `D:\Entwicklung\Android\SDK\platform-tools`
+- [ ] SD card writer for `sdcard.img` (Rufus, balenaEtcher or Win32DiskImager)
+- [ ] 3.3 V USB-UART adapter + terminal (PuTTY / Tera Term), 115200 8N1, on UART1
+- [ ] A spare SD card (stock firmware also uses the card slot; keep the original card untouched)
+
+WSL (Ubuntu 24.04):
+- [ ] `sudo apt update && sudo apt install -y build-essential git wget unzip rsync bc cpio file patch perl python3 python3-dev python3-setuptools swig flex bison libssl-dev libncurses-dev libelf-dev libgnutls28-dev device-tree-compiler u-boot-tools gcc-arm-linux-gnueabihf`
+- [ ] Optional, only for FEL boot: `sunxi-tools` plus `usbipd-win` on Windows to pass USB into WSL. SD boot is simpler, skip unless needed.
+
+## Clone (in WSL)
+
+```
+mkdir -p ~/pocketgo && cd ~/pocketgo
+git clone -b pocketgo-s30 https://github.com/PocketGo-S30-CFW/buildroot.git
+# Only if building outside Buildroot (Buildroot fetches these itself):
+git clone -b pocketgo-s30 https://github.com/PocketGo-S30-CFW/linux.git
+git clone -b pocketgo-s30 https://github.com/PocketGo-S30-CFW/u-boot.git
+```
+
+The Linux clone is a full kernel tree (large). Prefer `--depth 1` if you only need the branch tip.
+
+## TODO
+
+### 1. Recon on the stock firmware (no flashing)
+- [x] Install platform-tools, confirm `adb devices` lists the S30 (Windows shows driver "Zkswe")
+- [x] `adb shell cat /proc/bus/input/devices`; `getevent -p` done
+- [x] `adb shell cat /sys/kernel/debug/gpio` done (21 button GPIOs, see `docs/buttons.md`). No `/proc/config.gz`.
+- [x] `android_usb` functions are `mtp,adb`, no HID function
+- [x] `script.bin`/`sys_config.fex` not on the device filesystem; the SPI boot images look encrypted. Not needed, GPIO table is enough.
+- [x] Run the button capture (`python scripts/guided_capture.py`), 16 buttons mapped in `docs/buttons.md` (MENU / stick click not found)
+- [ ] Find the I2C MCU (0x60) stick protocol (needs `i2cdump` on a mainline image, or a tiny static ARM tool on stock)
+- [x] Record the button -> GPIO/ADC/i2c mapping in `docs/buttons.md` (GPIOs done, button names pending)
+- [x] Backup: SPI NOR partitions dumped to `dumps/mtd/` (git-ignored; copy them somewhere safe)
+
+### 2. Get a working serial console
+- [ ] Find the UART1 TX pad (PG6) with the scope: `scripts\uart_probe.cmd 300`, look for a 0x55 square wave (idle high,
+  bursts every few ms, bit time 8.7 us if 115200, else read the baud from the scope). Then find RX (PG7) and GND.
+  Note pad locations/photos in `docs/uart.md`.
+- [ ] Wire the 3.3 V adapter (TX->S30 RX, RX->S30 TX, GND). Never connect its VCC. The S30 IO rail is probably 3.0 V
+  (inferred from the DTS regulators `vcc-io`/`vcc-3v0`, NOT measured: read the high level of the TX bursts on the scope
+  first). Add ~1 kOhm in series in the adapter TX line as cheap protection. Never use a 5 V adapter.
+- [ ] Verify the console with the stock firmware (stock prints nothing) or with U-Boot in step 3
+
+### 3. Boot the project's image unchanged
+- [ ] Clone Buildroot (above), `make pocketgo_s30_defconfig && make -j12` in WSL
+- [ ] If the build fails on host tools, retry in an Ubuntu 20.04 WSL distro or a container
+- [ ] Write `output/images/sdcard.img` to the spare SD card, boot the S30, capture the UART log into `logs/`
+- [ ] Confirm kernel boots to a login prompt; fix `mmc0` card detect (`broken-cd;`) if the rootfs is not found
+
+### 4. USB gadget enumerates as HID
+- [ ] `make linux-menuconfig`: enable `USB_CONFIGFS_F_HID` (and `INPUT_UINPUT`, `KEYBOARD_GPIO`/`INPUT_JOYSTICK` as needed)
+- [ ] Save the config diff into this repo (`kernel/linux.config.fragment`)
+- [ ] Add a configfs gadget script (gamepad HID report descriptor, e.g. 16 buttons + hat + 2 axes) to the rootfs overlay
+- [ ] Connect S30 to the PC over USB, confirm Windows shows a game controller (`joy.cpl`)
+- [ ] Write fake reports to `/dev/hidg0` and see them in `joy.cpl`
+- [ ] If the gadget does not come up: check `usb0_vbus_det` / ID pin handling in the DTS and `dmesg` for musb
+
+### 5. Real buttons
+- [ ] Add the buttons to the DTS from `docs/buttons.md` (21 direct GPIOs -> `gpio-keys`; stick is an I2C MCU at 0x60 -> driver or userspace)
+- [ ] Small userspace program (C or Python) that reads evdev and writes HID reports to `/dev/hidg0`
+- [ ] Autostart it from the rootfs overlay, test all buttons in `joy.cpl`
+
+### 6. Polish (optional)
+- [ ] Idle power: backlight off, CPU frequency, battery state
+- [ ] Display bring-up for status screen (upstream display is not working)
+- [ ] Write up the working recipe in `README.md`
