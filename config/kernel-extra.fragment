@@ -1,0 +1,4 @@
+# Applied by scripts/build-s30.sh on top of the upstream kernel config (sunxi_defconfig + upstream kernel.config).
+# The USB HID gadget function, so the S30 can show up as a gamepad. Upstream already has CONFIGFS, ACM (serial shell
+# over USB), NCM, mass storage, UVC and UAC2.
+CONFIG_USB_CONFIGFS_F_HID=y
