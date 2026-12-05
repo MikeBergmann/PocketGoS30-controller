@@ -1,0 +1,5 @@
+*.img
+dumps/
+s30-dumps.zip
+PGOS30-Doc/
+__pycache__/
