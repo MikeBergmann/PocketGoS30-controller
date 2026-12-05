@@ -1,4 +1,5 @@
 *.sh text eol=lf
 *.fragment text eol=lf
+*.env text eol=lf
 *.py text eol=lf
 *.cmd text eol=crlf
