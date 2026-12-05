@@ -61,8 +61,13 @@ https://github.com/bkacjios/pocketgo-s30-cfw, `NOTES.md` there has hardware note
 - Reusable for us: `linux/` (DTS, panel driver, gamepad driver), `patches/u-boot`, `build/kernel.config`
   (fragment on `sunxi_defconfig`), the configfs gadget script. We would add `USB_CONFIGFS_F_HID` and our own minimal
   rootfs (no RetroArch/EmulationStation/Mesa).
-- LICENSE: the repo has NO license file (404). Do not copy its files into this public repo without asking the author;
-  reference it or use it as a local clone/submodule. Kernel-derived files may carry their own SPDX headers.
+- LICENSE: the repo has NO top-level license file (404), but the kernel-side files we need carry GPL SPDX headers
+  (checked): the gamepad driver `GPL-2.0-only`, the panel driver `GPL-2.0`, the DTS `GPL-2.0+ OR MIT`, plus
+  `MODULE_LICENSE("GPL")`. Those three can be reused under the GPL with the headers kept (and source offered if we
+  ship an image). Everything else (`build.sh`, rootfs overlay, launcher, `utils/`, `tools/`) has no license that we
+  found: use it only as a local clone, do not copy it into this repo. U-Boot patches are probably GPL (unchecked).
+- Gotcha from their DTS: no `usb0_vbus_power-supply` on `&usbphy`; with it the PHY saw no VBUS and the gadget never
+  attached.
 - Needs kernel 6.15+ APIs (panel driver), so it cannot go onto the 5.16 Buildroot kernel.
 
 ## Environment
