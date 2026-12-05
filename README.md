@@ -1,5 +1,7 @@
 # PocketGo S30 as a USB game controller
 
+[![CI](https://github.com/MikeBergmann/PocketGoS30-controller/actions/workflows/ci.yml/badge.svg)](https://github.com/MikeBergmann/PocketGoS30-controller/actions/workflows/ci.yml)
+
 Makes the PocketGo S30 handheld (Miyoo-350 board, Allwinner A33) show up as a USB HID gamepad on a PC. It boots a
 custom mainline Linux kernel from an SD card and exposes a HID gadget on the USB device port, fed by the handheld's
 buttons and analog stick. The stock firmware in SPI flash stays untouched; remove the SD card to get it back.
