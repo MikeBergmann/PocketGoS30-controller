@@ -5,5 +5,7 @@ mount -t sysfs sysfs /sys
 mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
 mount -t tmpfs tmpfs /tmp
 mount -o remount,rw / 2>/dev/null
+# Keep kernel messages (the stick MCU's i2c NACKs every ~5 s) off the LCD console; dmesg still has them
+echo 1 > /proc/sys/kernel/printk
 hostname s30pad
 /usr/libexec/hid-gadget
