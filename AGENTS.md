@@ -69,7 +69,7 @@ Windows:
 - [ ] A spare SD card (stock firmware also uses the card slot; keep the original card untouched)
 
 WSL (Ubuntu 24.04):
-- [x] `sudo apt update && sudo apt install -y build-essential git wget unzip rsync bc cpio file patch perl python3 python3-dev python3-setuptools swig flex bison libssl-dev libncurses-dev libelf-dev libgnutls28-dev device-tree-compiler u-boot-tools gcc-arm-linux-gnueabihf` (done, plus `libusb-1.0-0-dev pkg-config` for sunxi-tools; can be run as `wsl -d Ubuntu-24.04 -u root`, no password needed)
+- [x] `sudo apt update && sudo apt install -y build-essential git wget unzip rsync bc cpio file patch perl python3 python3-dev python3-setuptools swig flex bison libssl-dev libncurses-dev libelf-dev libgnutls28-dev libyaml-dev device-tree-compiler u-boot-tools gcc-arm-linux-gnueabihf` (done, plus `libusb-1.0-0-dev pkg-config` for sunxi-tools; can be run as `wsl -d Ubuntu-24.04 -u root`, no password needed)
 - [ ] Optional, only for FEL boot: `sunxi-tools` plus `usbipd-win` on Windows to pass USB into WSL. SD boot is simpler, skip unless needed.
 
 ## Clone (in WSL)
@@ -84,14 +84,30 @@ git clone -b pocketgo-s30 https://github.com/PocketGo-S30-CFW/u-boot.git
 
 The Linux clone is a full kernel tree (large). Prefer `--depth 1` if you only need the branch tip.
 
-Done: Buildroot cloned shallow (`--depth 1`) into `/home/mikeb/pocketgo/buildroot` (WSL). Linux and U-Boot are NOT cloned,
-Buildroot fetches them. Clone Linux only when editing the DTS (then build with `LINUX_OVERRIDE_SRCDIR`).
+Done: Buildroot, Linux and U-Boot are cloned shallow (`--depth 1`) into `/home/mikeb/pocketgo/{buildroot,linux,u-boot}` (WSL)
+by `scripts/build.sh`. Buildroot builds the kernel and U-Boot from these local trees (`local.mk` with
+`LINUX_OVERRIDE_SRCDIR`/`UBOOT_OVERRIDE_SRCDIR`), which avoids downloading the full kernel history. Edit the DTS in
+`~/pocketgo/linux/arch/arm/boot/dts/sun8i-a33-pocketgo-s30.dts`.
 
 Board files in the clone: `board/pocketgo/pocketgo-s30/` (`linux.config`, `boot.cmd`, `genimage.cfg`, `post-build.sh`,
 `rootfs_overlay/etc/init.d/S50adb`, `patches/linux/0001-linux-reverse-dtc-changes.patch`).
 `S50adb` already builds a configfs gadget (VID 1d6b / PID 0104, adb via FunctionFS) and binds it to UDC
 `musb-hdrc.1.auto`; add the HID function to this same script. Untested. If it works, adb over USB gives a shell
 without UART.
+
+## Build
+
+`wsl -d Ubuntu-24.04 -- bash /mnt/d/Entwicklung/PocketGoS30-controller/scripts/build.sh` (clones, configures, builds; safe to
+re-run, `make` resumes). Output: `~/pocketgo/buildroot/output/images/sdcard.img` (61 MB, also copy to the repo folder,
+git-ignored). Full log `~/pocketgo/build.log`; on failure read `~/pocketgo/build.fail.txt` (about 40 lines), not the log.
+The config fragment `config/buildroot.fragment` re-adds `adbd`.
+
+Gotchas hit (all handled in the script):
+- Buildroot refuses a PATH with spaces (WSL adds the Windows PATH): the script sets a clean PATH.
+- Buildroot does not apply `BR2_GLOBAL_PATCH_DIR` patches to an `*_OVERRIDE_SRCDIR` tree: the script applies
+  `board/.../patches/linux/*.patch` to `~/pocketgo/linux` (needed, else the DTB step wants libyaml/dt_binding_check).
+  After changing the source tree by hand with a patch, `rm -rf output/build/linux-custom` (stale rsync copy).
+- Built OK on Ubuntu 24.04 with GCC 13 as host; no need for the 20.04 fallback.
 
 ## TODO
 
@@ -116,8 +132,8 @@ without UART.
 - [ ] Verify the console with the stock firmware (stock prints nothing) or with U-Boot in step 3
 
 ### 3. Boot the project's image unchanged
-- [ ] Clone Buildroot (above), `make pocketgo_s30_defconfig && make -j12` in WSL
-- [ ] If the build fails on host tools, retry in an Ubuntu 20.04 WSL distro or a container
+- [x] Clone Buildroot (above), `make pocketgo_s30_defconfig && make -j12` in WSL (done via `scripts/build.sh`)
+- [x] If the build fails on host tools, retry in an Ubuntu 20.04 WSL distro or a container (not needed)
 - [ ] Write `output/images/sdcard.img` to the spare SD card, boot the S30, capture the UART log into `logs/`
 - [ ] Confirm kernel boots to a login prompt; fix `mmc0` card detect (`broken-cd;`) if the rootfs is not found
 

@@ -1,0 +1,4 @@
+# Appended to Buildroot's .config after `make pocketgo_s30_defconfig` (see scripts/build.sh).
+# The upstream defconfig sets only the _ADBD sub-option; Kconfig drops it without the parent package.
+BR2_PACKAGE_ANDROID_TOOLS=y
+BR2_PACKAGE_ANDROID_TOOLS_ADBD=y
