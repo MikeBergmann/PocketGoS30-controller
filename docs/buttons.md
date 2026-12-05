@@ -111,3 +111,7 @@ maybe unused or active-high) and PG5 (high at rest). Probably unused slots of th
 - SPI flash boot images (`dumps/mtd/mtd0_uboot.bin`, `mtd2_boot.bin`) look encrypted/obfuscated: no strings,
   so `script.bin` can not be read from them. The live GPIO table above replaces it.
 - Stock USB: `android_usb` functions are `mtp,adb`, idVendor 1f3a, idProduct 1007. No HID function. No `/proc/config.gz`.
+
+## HID report mapping (working, Dec 2026)
+
+Done by `src/hidbridge.c`: button bits 0..12 = B (BTN_SOUTH), A, X, Y, L1, R1, L2, R2, Select, Start, ThumbL, Vol+, Vol-; d-pad -> hat switch; stick -> X/Y (0..255). ThumbL (PG5) and MENU produce no signal on this unit (PG5 verified unchanged in `/sys/kernel/debug/gpio`).

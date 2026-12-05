@@ -149,12 +149,14 @@ Gotchas hit (all handled in the script):
   5-byte report: 16 buttons, hat, X, Y). `src/hidbridge.c` (static ARM binary, evdev "PocketGo S30 Gamepad" ->
   `/dev/hidg0`). Shells on ttyS0 and on USB ACM (ttyGS0). Button bits: B,A,X,Y,L1,R1,L2,R2,Select,Start,ThumbL = 0..10,
   Vol+ = 11, Vol- = 12 (second evdev device, found by KEY_VOLUMEUP).
-- [x] Booted on hardware (Dec 2026): kernel boots, Windows shows HID gamepad + COM7 (ACM shell, 115200). dmesg shows
+- [x] Booted on hardware (Dec 2026) and CONFIRMED WORKING: Windows shows the gamepad in `joy.cpl`, buttons, d-pad, stick
+  and volume keys work. Stick click and MENU do not exist on this unit's inputs (see below).
+- [x] Booted on hardware: kernel boots, Windows shows HID gamepad + COM7 (ACM shell, 115200). dmesg shows
   i2c NACKs from 0x60 every ~5.4 s (also in upstream NOTES, harmless); hidden from the LCD via `printk` level 1 in `rc.pad`.
   Stick click (PG5 `thumbl`) does not change at all in `/sys/kernel/debug/gpio` when pressed (verified); MENU not found.
   Workflow without re-flashing: the ACM shell on COM7 (PowerShell `IO.Ports.SerialPort`); uploading a binary as base64
   needs pauses (60 ms per 10 lines) or characters are dropped; check md5sum.
-- [ ] NEXT: test d-pad, face/shoulder buttons, vol keys and stick axes in `joy.cpl`; find stick click / MENU if possible.
+- [ ] Open: stick click / MENU (maybe not wired); no battery/idle-power handling.
 - Token hygiene: never fetch whole upstream files; use head/grep/sed ranges and `head_lines`/`tail_lines`.
 
 ### 1. Recon on the stock firmware (no flashing)
@@ -168,35 +170,29 @@ Gotchas hit (all handled in the script):
 - [x] Record the button -> GPIO/ADC/i2c mapping in `docs/buttons.md` (GPIOs done, button names pending)
 - [x] Backup: SPI NOR partitions dumped to `dumps/mtd/` (git-ignored; copy them somewhere safe)
 
-### 2. Get a working serial console
-- [ ] Find the UART1 TX pad (PG6) with the scope: `scripts\uart_probe.cmd 300`, look for a 0x55 square wave (idle high,
-  bursts every few ms, bit time 8.7 us if 115200, else read the baud from the scope). Then find RX (PG7) and GND.
-  Note pad locations/photos in `docs/uart.md`.
-- [ ] Wire the 3.3 V adapter (TX->S30 RX, RX->S30 TX, GND). Never connect its VCC. The S30 IO rail is probably 3.0 V
-  (inferred from the DTS regulators `vcc-io`/`vcc-3v0`, NOT measured: read the high level of the TX bursts on the scope
-  first). Add ~1 kOhm in series in the adapter TX line as cheap protection. Never use a 5 V adapter.
-- [ ] Verify the console with the stock firmware (stock prints nothing) or with U-Boot in step 3
+### 2. Get a working serial console (SUPERSEDED, optional)
+Not needed anymore: the USB ACM shell (COM7 on Windows, `ttyGS0`) gives a root shell. Only wire UART1 if boot fails before
+the gadget starts. Notes kept for that case:
+- [ ] Find the UART1 TX pad (PG6) with the scope: `scripts\uart_probe.cmd 300` (0x55 square wave). RX = PG7. Note pads in `docs/uart.md`.
+- [ ] 3.3 V adapter only (TX->S30 RX, RX->S30 TX, GND; never VCC, never 5 V). IO rail probably 3.0 V (inferred, not measured);
+  ~1 kOhm in series in the adapter TX line.
 
-### 3. Boot the project's image unchanged
-- [x] Clone Buildroot (above), `make pocketgo_s30_defconfig && make -j12` in WSL (done via `scripts/build.sh`)
-- [x] If the build fails on host tools, retry in an Ubuntu 20.04 WSL distro or a container (not needed)
-- [ ] Write `output/images/sdcard.img` to the spare SD card, boot the S30, capture the UART log into `logs/`
-- [ ] Confirm kernel boots to a login prompt; fix `mmc0` card detect (`broken-cd;`) if the rootfs is not found
+### 3. Boot the project's image unchanged (SKIPPED)
+Replaced by the bkacjios kernel/U-Boot (section 0). The old Buildroot build (`scripts/build.sh`, 5.16 kernel) still
+works but is no longer used.
 
-### 4. USB gadget enumerates as HID
-- [ ] `make linux-menuconfig`: enable `USB_CONFIGFS_F_HID` (and `INPUT_UINPUT`, `KEYBOARD_GPIO`/`INPUT_JOYSTICK` as needed)
-- [ ] Save the config diff into this repo (`kernel/linux.config.fragment`)
-- [ ] Add a configfs gadget script (gamepad HID report descriptor, e.g. 16 buttons + hat + 2 axes) to the rootfs overlay
-- [ ] Connect S30 to the PC over USB, confirm Windows shows a game controller (`joy.cpl`)
-- [ ] Write fake reports to `/dev/hidg0` and see them in `joy.cpl`
-- [ ] If the gadget does not come up: check `usb0_vbus_det` / ID pin handling in the DTS and `dmesg` for musb
+### 4. USB gadget enumerates as HID (DONE)
+- [x] `USB_CONFIGFS_F_HID=y` via `config/kernel-extra.fragment`
+- [x] configfs gadget script `rootfs/usr/libexec/hid-gadget` (HID gamepad + ACM)
+- [x] Windows shows the gamepad in `joy.cpl`; the gadget works with upstream DTS (no `usb0_vbus_power-supply`)
 
-### 5. Real buttons
-- [ ] Add the buttons to the DTS from `docs/buttons.md` (21 direct GPIOs -> `gpio-keys`; stick is an I2C MCU at 0x60 -> driver or userspace)
-- [ ] Small userspace program (C or Python) that reads evdev and writes HID reports to `/dev/hidg0`
-- [ ] Autostart it from the rootfs overlay, test all buttons in `joy.cpl`
+### 5. Real buttons (DONE)
+- [x] Buttons and stick come from upstream's `pocketgo-s30-gamepad` driver (no DTS work needed on our side)
+- [x] `src/hidbridge.c` evdev -> `/dev/hidg0`, autostarted by `rootfs/etc/inittab`; all working in `joy.cpl`
+  except stick click / MENU (no signal on this unit)
 
 ### 6. Polish (optional)
 - [ ] Idle power: backlight off, CPU frequency, battery state
-- [ ] Display bring-up for status screen (upstream display is not working)
-- [ ] Write up the working recipe in `README.md`
+- [ ] Stick click / MENU (PG5 shows no change; maybe unwired; MENU maybe the AXP223 power key)
+- [ ] Stick calibration/deadzone (raw 0..255 range is X 30-235, Y 47-218 per upstream notes)
+- [x] Write up the working recipe in `README.md`
