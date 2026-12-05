@@ -136,9 +136,10 @@ Gotchas hit (all handled in the script):
 ## TODO
 
 ### 0. Decide the base
-- [x] Decision: use kernel + U-Boot from bkacjios (pinned in `config/upstream.env`), build ONLY `linux` and `uboot` via a
-  local clone in `~/pocketgo/s30-cfw` (already cloned, commit 0e2e1e4f). Our additions: `config/kernel-extra.fragment`
-  (`USB_CONFIGFS_F_HID`). Upstream has ACM (serial shell over USB), NCM, configfs already; boot.cmd mounts `/dev/mmcblk0p1`.
+- [x] Decision: use mainline kernel + U-Boot, built by `scripts/build-s30.sh` from release tarballs (URL/sha256 in
+  `config/upstream.env`) plus the board files vendored in `board/` (from bkacjios commit 0e2e1e4f, see `NOTICE`); no
+  clone of the other repo is needed. Kernel options: `config/kernel.fragment` (incl. `USB_CONFIGFS_F_HID`); `boot.cmd`
+  in `board/u-boot/` mounts `/dev/mmcblk0p1`. Rebuilt this way Dec 2026 (builds OK; not yet booted on hardware).
 - [x] `scripts/build-s30.sh` written and run OK (Linux 7.3.4 + `USB_CONFIGFS_F_HID=y`, U-Boot 2026.10). Output in
   `~/pocketgo/s30-build/` (`boot/zImage`, `boot/sun8i-a33-pocketgo-s30.dtb`, `boot/boot.scr`,
   `u-boot-sunxi-with-spl.bin`, `MANIFEST.txt` with sha256; manifest copy in `out/`, git-ignored). Log
@@ -182,7 +183,7 @@ Replaced by the bkacjios kernel/U-Boot (section 0). The old Buildroot build (`sc
 works but is no longer used.
 
 ### 4. USB gadget enumerates as HID (DONE)
-- [x] `USB_CONFIGFS_F_HID=y` via `config/kernel-extra.fragment`
+- [x] `USB_CONFIGFS_F_HID=y` via `config/kernel.fragment`
 - [x] configfs gadget script `rootfs/usr/libexec/hid-gadget` (HID gamepad + ACM)
 - [x] Windows shows the gamepad in `joy.cpl`; the gadget works with upstream DTS (no `usb0_vbus_power-supply`)
 
