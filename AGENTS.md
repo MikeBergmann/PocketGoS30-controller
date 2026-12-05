@@ -33,7 +33,7 @@ stays untouched.
 
 | Repo | Branch | Notes |
 |---|---|---|
-| https://github.com/PocketGo-S30-CFW/buildroot | `pocketgo-s30` | `make pocketgo_s30_defconfig` -> `output/images/sdcard.img`. Includes `adbd`. Kernel config: `board/pocketgo/pocketgo-s30/linux.config`. |
+| https://github.com/PocketGo-S30-CFW/buildroot | `pocketgo-s30` | `make pocketgo_s30_defconfig` -> `output/images/sdcard.img`. Kernel config: `board/pocketgo/pocketgo-s30/linux.config`. NOTE: the defconfig sets `BR2_PACKAGE_ANDROID_TOOLS_ADBD=y` without the parent `BR2_PACKAGE_ANDROID_TOOLS=y`, so Kconfig drops it and the image has NO `adbd`; `S50adb` then fails. Fix before building. |
 | https://github.com/PocketGo-S30-CFW/linux | `pocketgo-s30` | 5.16-rc. DTS: `arch/arm/boot/dts/sun8i-a33-pocketgo-s30.dts` |
 | https://github.com/PocketGo-S30-CFW/u-boot | `pocketgo-s30` | defconfig `PocketGo_s30_a33` |
 
