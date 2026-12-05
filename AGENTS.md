@@ -136,11 +136,16 @@ Gotchas hit (all handled in the script):
 ## TODO
 
 ### 0. Decide the base
-- [ ] Stay on the PocketGo-S30-CFW Buildroot (5.16, no display, no stick driver, built and working as an image) OR use
-  kernel + U-Boot + DTS from bkacjios/pocketgo-s30-cfw (7.3, working display, buttons + stick driver, USB shell/ssh without
-  UART) with our own minimal rootfs. Recommended: the second one. Ask the author about reuse/license first.
-- [ ] If the second: read its `build/build.sh` (`linux`, `uboot` steps), `build/kernel.config`, `/etc/s30/rc` gadget part;
-  build only kernel + U-Boot; add `USB_CONFIGFS_F_HID`.
+- [x] Decision: use kernel + U-Boot from bkacjios (pinned in `config/upstream.env`), build ONLY `linux` and `uboot` via a
+  local clone in `~/pocketgo/s30-cfw` (already cloned, commit 0e2e1e4f). Our additions: `config/kernel-extra.fragment`
+  (`USB_CONFIGFS_F_HID`). Upstream has ACM (serial shell over USB), NCM, configfs already; boot.cmd mounts `/dev/mmcblk0p1`.
+- [ ] NEXT: write `scripts/build-s30.sh` (checks out the pinned commit, `git submodule update --init --depth 1
+  external/linux external/u-boot`, runs `build/build.sh linux` then `uboot` with `WORK=~/pocketgo/s30-build`,
+  merges `config/kernel-extra.fragment` into the kernel .config and rebuilds, writes a MANIFEST with versions and
+  sha256 of zImage / dtb / u-boot-sunxi-with-spl.bin / boot.scr). Use the same `fail()`/`build.fail.txt` pattern as
+  `scripts/build.sh`. Then a minimal ext4 rootfs (our Buildroot BusyBox is fine) with the HID gadget script and an
+  evdev -> /dev/hidg0 bridge. Host deps already installed (incl. python3-pyelftools, uuid-dev).
+- Token hygiene: never fetch whole upstream files; use head/grep/sed ranges and `head_lines`/`tail_lines`.
 
 ### 1. Recon on the stock firmware (no flashing)
 - [x] Install platform-tools, confirm `adb devices` lists the S30 (Windows shows driver "Zkswe")
