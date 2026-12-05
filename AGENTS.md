@@ -143,9 +143,13 @@ Gotchas hit (all handled in the script):
   `~/pocketgo/s30-build/` (`boot/zImage`, `boot/sun8i-a33-pocketgo-s30.dtb`, `boot/boot.scr`,
   `u-boot-sunxi-with-spl.bin`, `MANIFEST.txt` with sha256; manifest copy in `out/`, git-ignored). Log
   `~/pocketgo/build-s30.log`, failure summary `~/pocketgo/build-s30.fail.txt`.
-- [ ] NEXT: minimal ext4 rootfs (our Buildroot BusyBox is fine) with the HID gadget script and an
-  evdev -> /dev/hidg0 bridge, then an SD image (U-Boot at 8 KiB offset, partition 1 = ext4 with boot.scr, zImage,
-  dtb; upstream boot.cmd mounts `/dev/mmcblk0p1`).
+- [x] `scripts/build-rootfs.sh` builds `out/s30pad.img` (256 MB, git-ignored; also `~/pocketgo/s30-build/s30pad.img`):
+  U-Boot at 8 KiB + one ext4 partition (Alpine minirootfs + `rootfs/` overlay + `/boot`). Built OK, NOT yet booted.
+  Overlay: `etc/inittab`, `etc/rc.pad`, `usr/libexec/hid-gadget` (configfs gadget `pad`: HID + ACM, VID 1d6b/PID 0104,
+  5-byte report: 16 buttons, hat, X, Y). `src/hidbridge.c` (static ARM binary, evdev "PocketGo S30 Gamepad" ->
+  `/dev/hidg0`). Shells on ttyS0 and on USB ACM (ttyGS0). Button bits: B,A,X,Y,L1,R1,L2,R2,Select,Start,ThumbL = 0..10.
+- [ ] NEXT: write `out/s30pad.img` to a SPARE SD card, boot the S30, check on the PC: `joy.cpl` shows the gamepad
+  (and a COM port with a shell). Vol+/- are on a separate evdev device and are not bridged yet.
 - Token hygiene: never fetch whole upstream files; use head/grep/sed ranges and `head_lines`/`tail_lines`.
 
 ### 1. Recon on the stock firmware (no flashing)

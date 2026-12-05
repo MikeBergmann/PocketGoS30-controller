@@ -1,0 +1,9 @@
+#!/bin/sh
+# System setup, run once by init (see /etc/inittab).
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+mount -t tmpfs tmpfs /tmp
+mount -o remount,rw / 2>/dev/null
+hostname s30pad
+/usr/libexec/hid-gadget

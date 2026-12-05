@@ -1,0 +1,6 @@
+::sysinit:/etc/rc.pad
+::respawn:/usr/bin/hidbridge
+ttyS0::respawn:-/bin/sh
+ttyGS0::respawn:-/bin/sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/sync
