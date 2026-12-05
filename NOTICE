@@ -1,0 +1,20 @@
+Third-party files in board/
+
+Copied from https://github.com/bkacjios/pocketgo-s30-cfw, commit 0e2e1e4f2905ee3fdb0927c2f25113409be41b40
+(that repository has no top-level license file; the files below carry their own license headers):
+
+  board/linux/drivers/input/joystick/pocketgo-s30-gamepad.c            GPL-2.0-only
+  board/linux/drivers/gpu/drm/panel/panel-ilitek-ili9488-dsi.c         GPL-2.0
+  board/linux/arch/arm/boot/dts/allwinner/sun8i-a33-pocketgo-s30.dts   GPL-2.0+ OR MIT
+  board/u-boot/sun8i-a33-pocketgo-s30.dts                              GPL-2.0+ OR MIT
+  board/linux/drivers/**/Kconfig.s30, Makefile.s30                     small build glue for the drivers above
+
+  board/u-boot/patches/*.patch   Modifications of U-Boot (GPL-2.0+), distributed under U-Boot's license. The patches
+                                 carry no author headers, so the original authors are as credited upstream.
+  board/u-boot/pocketgo_s30_defconfig   U-Boot configuration for this board.
+
+The Linux kernel (https://www.kernel.org/) and U-Boot (https://u-boot.org/) are downloaded at build time and are not
+part of this repository. If you distribute a built image, you must also offer the corresponding source (these files
+plus the tarballs named in config/upstream.env).
+
+Everything outside board/ is the author's own work, licensed under GPL-2.0-only (see LICENSE).
