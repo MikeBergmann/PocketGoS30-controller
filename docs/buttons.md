@@ -90,6 +90,21 @@ maybe unused or active-high) and PG5 (high at rest). Probably unused slots of th
 
 ## Other facts
 
+## Cross-check with bkacjios/pocketgo-s30-cfw (their notes, NOT verified by us)
+
+- Their button map matches ours for all 16 buttons. They call L/R `L1`/`R1`. PG5 is probably the stick click (dead on
+  their unit, matches our "PG5 never changed"). PB2-PB5 are stock `gpkey18-21`: read as pressed at rest, match no button,
+  left out of their DTS (same as our "low at rest").
+- Stick MCU (I2C0 0x60, SDA/SCL on PH2/PH3): a 4-byte read returns `A, ~A, B, ~B`; drop samples where a pair does not add
+  to 0xff. ABS_X = byte 2 (right = high), ABS_Y = byte 0 (up = low). Range X 30-235, Y 47-218, centre ~0x8f/0x85, noise +-1.
+  Occasional I2C errors every ~5.6 s are harmless there.
+- SD card detect: mmc0 on PF0-PF5, card detect PB1 (active low), not PB0 or PB4.
+- Other pins: LCD reset PD26 (ours: PD26 unknown in/high), speaker amp enable PH9 (ours: PH9 out/high), headphone detect
+  PL5 (low = plugged), blue LED PL10 (active low), backlight PWM0 on PH0, USB OTG ID PL7, SPI0 flash on PC0-PC3.
+- Display: ILI9488 320x480, MIPI-DSI 1 lane, video mode, RGB888, reset PD26, power AXP dc1sw + dldo1 3.3 V.
+
+## Other facts
+
 - The stock SD card runs Team Ruka's CFW (RetroArch, EmulationStation) on the stock kernel. Its RetroArch
   "s30" input driver exposes 14 buttons (B Y Select Start Up Down Left Right A X L R L2 R2) plus one stick
   (left X = axis 1, left Y = axis 0).

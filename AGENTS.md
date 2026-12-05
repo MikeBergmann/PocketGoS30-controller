@@ -15,8 +15,11 @@ stays untouched.
 - Buttons: 21 direct GPIOs read by `gpio-keys-polled` (PB2-PB7, PG0-PG5, PG8-PG13, PL8, PL9, PL11). 16 are mapped to
   names (d-pad, A/B/X/Y, L/R/L2/R2, Select, Start, Vol+/-), all active-low. PB2-PB5 and PG5 never changed; MENU and
   stick click not found (MENU may be the AXP223 power key). Full table in `docs/buttons.md`.
-- Analog stick: I2C MCU at i2c0 address 0x60 (`mcu_ts`, ABS_X/ABS_Y 0..255). Protocol UNKNOWN.
-- SD card detect: stock labels PB0/PB1 as `cd`. The project DTS uses PB4, which is a button.
+- Analog stick: I2C MCU at i2c0 address 0x60 (`mcu_ts`, ABS_X/ABS_Y 0..255). Protocol (from bkacjios, not verified by us):
+  a plain 4-byte read returns A, ~A, B, ~B; drop samples where the pairs do not add to 0xff. ABS_X = byte 2,
+  ABS_Y = byte 0. Range X 30-235, Y 47-218, centre ~0x8f/0x85.
+- SD card detect: stock labels PB0/PB1 as `cd`. The project DTS uses PB4, which is a button. bkacjios's notes say the
+  real one is PB1 (active low).
 - The S30's SD card currently runs Team Ruka's CFW (RetroArch + EmulationStation, https://github.com/Ruka-CFW/s30-cfw)
   on the stock kernel, mounted at `/mnt/extsd`. Do NOT overwrite that card; use a spare one.
 - SPI flash dumped to `dumps/mtd/` (git-ignored, copy it somewhere safe). The `uboot` and `boot` images look
@@ -42,9 +45,25 @@ DTS `&usb_otg { dr_mode = "peripheral"; }`.
 Missing: `USB_CONFIGFS_F_HID`, any GPIO/matrix keys, `INPUT_UINPUT`. DTS maps only 3 LRADC keys (Vol+, Vol-, Home).
 
 Known risks:
-- DTS is mostly copied from the Olimex A33; `mmc0` has `cd-gpios = PB4`, but PB4 is a BUTTON on the S30; real card detect is probably PB0 (try `broken-cd;` as a fallback)
-- Display is not working upstream (panel node `ilitek,ili9486`); rely on UART.
+- DTS is mostly copied from the Olimex A33; `mmc0` has `cd-gpios = PB4`, but PB4 is a BUTTON on the S30; real card detect is PB1 per bkacjios (stock labels PB0/PB1 `cd`; try `broken-cd;` as a fallback)
+- The project's display does not work: its DTS has the wrong panel (`ilitek,ili9486`). The real one is an ILI9488 on MIPI-DSI,
+  which works in the bkacjios fork (see above).
 - Buildroot base is 2019.11 / GCC 10.3 and may not build on Ubuntu 24.04. Fallback: Ubuntu 20.04 WSL distro or container.
+
+## Better base: bkacjios/pocketgo-s30-cfw (found later, NOT yet used)
+
+https://github.com/bkacjios/pocketgo-s30-cfw, `NOTES.md` there has hardware notes and bring-up lessons. Mainline Linux
+(pinned v7.3) and U-Boot (v2026.10) with Alpine userland, RetroArch and EmulationStation on top. Updated Nov 2026.
+- Working there: display (ILI9488, MIPI-DSI 1 lane, not the ILI9486 of the project DTS), GPU (lima), buttons and the
+  analog stick through ONE own input driver `pocketgo-s30-gamepad` (evdev gamepad), audio, USB serial shell + NCM
+  network via configfs (`/etc/s30/rc`), UVC video, FEL boot (hold VOL- at power on), SPI flash boot.
+- Its button map matches ours exactly (see `docs/buttons.md`); UART1 = PG6/PG7 at 115200 confirmed.
+- Reusable for us: `linux/` (DTS, panel driver, gamepad driver), `patches/u-boot`, `build/kernel.config`
+  (fragment on `sunxi_defconfig`), the configfs gadget script. We would add `USB_CONFIGFS_F_HID` and our own minimal
+  rootfs (no RetroArch/EmulationStation/Mesa).
+- LICENSE: the repo has NO license file (404). Do not copy its files into this public repo without asking the author;
+  reference it or use it as a local clone/submodule. Kernel-derived files may carry their own SPDX headers.
+- Needs kernel 6.15+ APIs (panel driver), so it cannot go onto the 5.16 Buildroot kernel.
 
 ## Environment
 
@@ -110,6 +129,13 @@ Gotchas hit (all handled in the script):
 - Built OK on Ubuntu 24.04 with GCC 13 as host; no need for the 20.04 fallback.
 
 ## TODO
+
+### 0. Decide the base
+- [ ] Stay on the PocketGo-S30-CFW Buildroot (5.16, no display, no stick driver, built and working as an image) OR use
+  kernel + U-Boot + DTS from bkacjios/pocketgo-s30-cfw (7.3, working display, buttons + stick driver, USB shell/ssh without
+  UART) with our own minimal rootfs. Recommended: the second one. Ask the author about reuse/license first.
+- [ ] If the second: read its `build/build.sh` (`linux`, `uboot` steps), `build/kernel.config`, `/etc/s30/rc` gadget part;
+  build only kernel + U-Boot; add `USB_CONFIGFS_F_HID`.
 
 ### 1. Recon on the stock firmware (no flashing)
 - [x] Install platform-tools, confirm `adb devices` lists the S30 (Windows shows driver "Zkswe")
