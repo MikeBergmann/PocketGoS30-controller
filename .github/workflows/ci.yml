@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
@@ -24,7 +24,7 @@ jobs:
             fakeroot e2fsprogs curl ca-certificates
 
       - name: Cache downloaded tarballs
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/pocketgo/downloads
           key: tarballs-${{ hashFiles('config/upstream.env') }}
@@ -42,7 +42,7 @@ jobs:
       - name: Compress image
         run: xz -T0 -k out/s30pad.img
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: s30pad-img
           path: |
