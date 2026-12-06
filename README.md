@@ -22,6 +22,21 @@ Notes and task list: [`AGENTS.md`](AGENTS.md). Button/GPIO table: [`docs/buttons
   serial). `src/hidbridge.c` turns evdev events into 5-byte HID reports on `/dev/hidg0`.
 - **HID report**: 16 buttons (B, A, X, Y, L1, R1, L2, R2, Select, Start, ThumbL, Vol+, Vol-, bits 0..12), hat, X, Y (0..255).
 
+## Download the image
+
+**Releases (permanent):** download `s30pad.img.xz` from the
+[Releases page](../../releases), extract it (7-Zip, or `xz -d`) to get `s30pad.img`, then write it as described under
+[Use](#use). Releases are created by pushing a tag, e.g. `git tag v1.0 && git push origin v1.0`.
+
+**CI artifacts (temporary):** every CI run also builds the image. To get it without building:
+
+1. Open the repository's **Actions** tab and pick the latest successful **CI** run on `main`.
+2. Under **Artifacts** download `s30pad-img` (you need to be logged in to GitHub).
+3. GitHub delivers it as a `.zip`; unzip it to get `s30pad.img` (and `MANIFEST.txt`), then write the image as
+   described under [Use](#use). With the GitHub CLI: `gh run download -n s30pad-img`.
+
+Artifacts expire after 90 days (the GitHub default); re-run the workflow or build locally if it is gone.
+
 ## Build
 
 The build runs on Linux (Ubuntu 24.04 tested) and needs about 10 GB of disk and 10-20 minutes. The two scripts take

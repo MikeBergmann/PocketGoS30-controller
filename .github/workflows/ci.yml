@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -10,6 +11,8 @@ jobs:
   build-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -39,12 +42,21 @@ jobs:
         if: failure()
         run: cat ~/pocketgo/build-s30.fail.txt ~/pocketgo/build-rootfs.fail.txt 2>/dev/null || true
 
-      - name: Compress image
-        run: xz -T0 -k out/s30pad.img
-
       - uses: actions/upload-artifact@v7
         with:
           name: s30pad-img
           path: |
-            out/s30pad.img.xz
+            out/s30pad.img
             out/MANIFEST.txt
+
+      - name: Compress image for release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: xz -T0 -k out/s30pad.img
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes \
+            out/s30pad.img.xz out/MANIFEST.txt
