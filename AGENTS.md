@@ -72,6 +72,12 @@ https://github.com/bkacjios/pocketgo-s30-cfw, `NOTES.md` there has hardware note
 
 ## Environment
 
+- Since Dec 2026 work is also done from a Linux Mint 22.1 host (`/home/mike/work/PocketGoS30-controller`) with the pad on USB
+  (`/dev/ttyACM*` = ACM shell). Scripts `scripts/acm_run.py`, `acm_push.py`, `hidwatch.py` and the findings (display
+  60x20 on tty1, USB link drops, quirks of the busybox shell) are in `docs/dev-workflow.md`. Planned work (stick
+  calibration, Vol+/Vol- menu, PC/Switch device mode): `plan.md`. The agent terminal needs to run unsandboxed to see
+  `/dev/ttyACM*` and `/dev/hidraw*`; no sudo is available to it.
+
 - Windows host, WSL2 `Ubuntu-24.04` (12 cores, 16 GB RAM, plenty of disk). Build ONLY on the WSL ext4 filesystem
   (e.g. `~/pocketgo`), never under `/mnt/d`.
 - This repo holds notes, scripts, DTS/config patches and recon dumps. The big clones live in WSL, not here.
@@ -158,6 +164,9 @@ Gotchas hit (all handled in the script):
   Workflow without re-flashing: the ACM shell on COM7 (PowerShell `IO.Ports.SerialPort`); uploading a binary as base64
   needs pauses (60 ms per 10 lines) or characters are dropped; check md5sum.
 - [ ] Open: stick click / MENU (maybe not wired); no battery/idle-power handling.
+- [ ] Open: the USB link re-enumerates every few seconds to minutes on the Linux host (cause unknown, see
+  `docs/dev-workflow.md`).
+- [ ] In progress: stick calibration (`src/stickcal.h`, installed on the pad, measurement pending), menu, device mode: `plan.md`.
 - Token hygiene: never fetch whole upstream files; use head/grep/sed ranges and `head_lines`/`tail_lines`.
 
 ### 1. Recon on the stock firmware (no flashing)

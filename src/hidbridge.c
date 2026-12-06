@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
+#include "stickcal.h"
 
 #define PAD_NAME "PocketGo S30 Gamepad"
 #define HIDG "/dev/hidg0"
@@ -63,13 +64,17 @@ static unsigned char absvalue(int fd, int axis)
 {
 	struct input_absinfo ai;
 	if (ioctl(fd, EVIOCGABS(axis), &ai) < 0)
-		return 0x80;
+		return axis == ABS_X ? stickcal_default.cx : stickcal_default.cy;
 	return ai.value;
 }
 
+static struct stickcal cal;
+
+// x, y are the raw stick values; they are calibrated here
 static void send_report(int hid, int bits, int dpad, unsigned char x, unsigned char y)
 {
-	unsigned char r[5] = { bits & 0xff, bits >> 8, hat_table[dpad], x, y };
+	unsigned char r[5] = { bits & 0xff, bits >> 8, hat_table[dpad],
+			       stick_scale(x, cal.cx, cal.xmin, cal.xmax), stick_scale(y, cal.cy, cal.ymin, cal.ymax) };
 	// Not enumerated / host asleep: the write fails, drop the report
 	if (write(hid, r, sizeof(r)) < 0 && errno != EAGAIN && errno != ESHUTDOWN && errno != EINTR)
 		perror("write " HIDG);
@@ -79,6 +84,7 @@ int main(void)
 {
 	int pad, hid;
 
+	stickcal_load(&cal, STICKCAL_FILE);
 	while ((pad = open_dev(0)) < 0) {
 		fprintf(stderr, "waiting for %s\n", PAD_NAME);
 		sleep(1);
